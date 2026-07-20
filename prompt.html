@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowAI · PROMPT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070708;
+    --bg-2:#0c0c0f;
+    --panel:#111114;
+    --panel-2:#16161b;
+    --line:#23232b;
+    --line-soft:#1b1b22;
+    --text:#f4f5f7;
+    --text-dim:#9b9ca8;
+    --text-faint:#6a6b76;
+    --accent:#4F8EFF;
+    --violet:#8b6dff;
+    --good:#4ce0a8;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+    --disp:'Sora',system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--disp);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    background:
+      radial-gradient(1100px 600px at 78% -10%, rgba(79,142,255,.13), transparent 60%),
+      radial-gradient(900px 500px at 0% 8%, rgba(139,109,255,.08), transparent 55%);
+    pointer-events:none;z-index:0;
+  }
+
+  .wrap{
+    position:relative;z-index:1;
+    max-width:880px;margin:0 auto;
+    padding:72px 40px 120px;
+  }
+
+  .page-head{margin-bottom:40px}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--mono);font-size:12px;letter-spacing:1px;text-transform:uppercase;
+    color:var(--accent);
+    padding:6px 12px;border:1px solid rgba(79,142,255,.28);border-radius:999px;
+    background:rgba(79,142,255,.06);margin-bottom:22px;
+  }
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  .page-head h2{font-size:42px;font-weight:800;letter-spacing:-1.1px;line-height:1.05}
+  .page-head h2 .grad{
+    background:linear-gradient(120deg,#fff 10%,var(--accent) 60%,var(--violet));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .page-head p{margin-top:14px;color:var(--text-dim);font-size:15px;max-width:600px;line-height:1.65}
+
+  .meta{display:flex;gap:12px;margin-bottom:28px;flex-wrap:wrap}
+  .pill{
+    font-family:var(--mono);font-size:11.5px;color:var(--text-dim);
+    border:1px solid var(--line);border-radius:999px;padding:6px 13px;
+    background:var(--panel);
+  }
+  .pill b{color:var(--accent);font-weight:600}
+
+  .code-wrap{
+    position:relative;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-radius:16px;
+    overflow:hidden;
+  }
+  .code-bar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 16px;
+    border-bottom:1px solid var(--line-soft);
+    background:rgba(255,255,255,.015);
+    gap:12px;
+  }
+  .code-bar-left{display:flex;align-items:center;gap:10px;min-width:0}
+  .dots{display:flex;gap:6px;flex:none}
+  .dots i{width:10px;height:10px;border-radius:50%;background:#2c2c34;display:block}
+  .file-label{
+    font-family:var(--mono);font-size:12px;color:var(--text-faint);
+    letter-spacing:.4px;white-space:nowrap;
+  }
+
+  pre{
+    margin:0;
+    padding:28px;
+    font-family:var(--mono);
+    font-size:13.5px;
+    line-height:1.85;
+    color:#dde0e8;
+    white-space:pre-wrap;
+    word-break:normal;
+    max-height:70vh;
+    overflow-y:auto;
+    overflow-x:hidden;
+  }
+  pre::-webkit-scrollbar{width:6px}
+  pre::-webkit-scrollbar-thumb{background:#252530;border-radius:4px}
+  pre::-webkit-scrollbar-track{background:transparent}
+
+  .copy-btn{
+    flex:none;
+    display:inline-flex;align-items:center;gap:8px;
+    font-family:var(--disp);font-size:13px;font-weight:700;
+    color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--violet));
+    border:none;border-radius:10px;
+    padding:10px 18px;
+    cursor:pointer;
+    transition:transform .15s,box-shadow .15s,background .2s;
+    box-shadow:0 0 22px rgba(79,142,255,.38);
+    white-space:nowrap;
+  }
+  .copy-btn:hover{transform:scale(1.04);box-shadow:0 0 38px rgba(79,142,255,.55)}
+  .copy-btn:active{transform:scale(0.97)}
+  .copy-btn svg{width:15px;height:15px;flex:none}
+  .copy-btn.done{
+    background:linear-gradient(135deg,#3dd68c,#2eb87e);
+    box-shadow:0 0 22px rgba(76,224,168,.38);
+  }
+
+  .note{
+    margin-top:24px;
+    display:flex;gap:13px;align-items:flex-start;
+    background:linear-gradient(135deg,rgba(139,109,255,.08),rgba(79,142,255,.04));
+    border:1px solid rgba(139,109,255,.22);
+    border-radius:13px;padding:17px 20px;
+  }
+  .note .ic{
+    width:28px;height:28px;border-radius:8px;flex:none;
+    display:grid;place-items:center;
+    background:rgba(139,109,255,.18);color:var(--violet);
+    font-weight:800;font-size:14px;
+  }
+  .note p{font-size:13px;color:var(--text-dim);line-height:1.6}
+  .note b{color:var(--text)}
+  .note code{
+    font-family:var(--mono);font-size:12px;color:var(--accent);
+    background:rgba(79,142,255,.08);padding:1px 6px;border-radius:5px;
+  }
+
+  @media(max-width:640px){
+    .wrap{padding:44px 20px 80px}
+    .page-head h2{font-size:30px}
+    pre{font-size:12px;padding:18px 16px;max-height:60vh}
+    .copy-btn{font-size:12px;padding:9px 14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="page-head">
+    <span class="kicker">Claude Code · Full Build Prompt</span>
+    <h2>FlowAI <span class="grad">Landing Page.</span></h2>
+    <p>Complete spec — every section, every animation, every design token locked. Paste directly into Claude Code. Skills must be installed first.</p>
+  </div>
+
+  <div class="meta">
+    <span class="pill"><b>Stack</b> · React + Vite + CSS</span>
+    <span class="pill"><b>Skills</b> · 5 installed</span>
+    <span class="pill"><b>Sections</b> · 7</span>
+    <span class="pill"><b>Aesthetic</b> · Dark luxury</span>
+    <span class="pill"><b>Product</b> · FlowAI</span>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-bar">
+      <div class="code-bar-left">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <span class="file-label">PROMPT.txt</span>
+      </div>
+      <button class="copy-btn" id="copyBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Prompt
+      </button>
+    </div>
+    <pre id="promptText">You are building a premium dark luxury SaaS landing page for FlowAI — an AI-powered workflow automation platform that eliminates manual work and helps developers and teams ship faster. This is not a generic AI website. The result must look like a $5,000 agency build. If it looks like an AI generated it in one pass, stop and rebuild.
+
+You have 5 skills installed in this project. They are not optional. Read and apply each one before writing any code. This is the required execution order:
+
+SKILL ORDER:
+1. Taste Skill — read high-end-visual-design FIRST to set the visual DNA. This overrides every default Claude has. Then read design-taste-frontend (v2) — it reads this brief, infers the design language, and tunes the VARIANCE / MOTION / DENSITY dials before any code is written. Taste Skill sets the direction — nothing is written until both are done.
+2. UI/UX Pro Max — query for "dark luxury SaaS landing page". Use returned tokens as specific values. If anything conflicts with Taste Skill direction, Taste Skill wins.
+3. Impeccable (brand mode) — after the initial build, run /typeset, /colorize, and /bolder. Every weak typographic or color decision gets caught here.
+4. inference.sh landing-page-design — validate the full page structure against conversion rules. Hero, CTA, social proof, pricing contrast must all pass before this is done.
+5. Motion.dev animations — all animations written using this skill only. No exceptions.
+
+---
+
+TECH STACK:
+- React 18 + Vite
+- Plain CSS only — absolutely no Tailwind, no CSS-in-JS, no styled-components
+- Framer Motion for all animations
+- CSS architecture: one global tokens.css file with all variables, then one scoped .css file per component. Nothing hardcoded anywhere.
+- Google Fonts — import via @import in index.css
+
+---
+
+DESIGN SYSTEM (locked — do not deviate):
+
+Colors:
+- Background base: #070708
+- Surface 1 (cards, panels): #111114
+- Surface 2 (elevated): #16161b
+- Border soft: #1b1b22
+- Border: #23232b
+- Text primary: #f4f5f7
+- Text secondary: #9b9ca8
+- Text muted: #6a6b76
+- Accent blue: #4F8EFF
+- Accent violet: #8b6dff
+- Success: #4ce0a8
+- Gradient glow: radial-gradient at key focal points using rgba(79,142,255,0.13) and rgba(139,109,255,0.08)
+
+Typography:
+- Display font: "Sora" — weights 700 and 800 — for all headlines and the logo
+- Mono font: "JetBrains Mono" — weights 400 and 600 — for labels, kickers, code, and badges
+- Body font: "Sora" weight 400 — for paragraphs and descriptions
+- NO Inter. NO Roboto. NO system-ui. NO Arial fallback that bypasses the font choice.
+- Headline size scale: 64px (hero), 46px (section heads), 28px (card titles), 18px (labels)
+- Letter spacing: -1.2px on large headlines, -0.4px on section heads, +0.8px on kickers (uppercase mono)
+- Line height: 1.05 on large headlines, 1.4 on body, 1.65 on descriptions
+
+Spacing philosophy: generous. The page must feel expensive. Nothing is cramped.
+- Section padding: 96px top and bottom
+- Card padding: 28px internal
+- Gap between grid items: 20px
+- Max content width: 1120px, centered
+
+Aesthetic direction: dark luxury. Think Stripe meets Linear meets a $5,000 agency. Deep blacks, controlled use of glow, premium typography, zero visual noise. Every element has a reason to exist.
+
+---
+
+SECTION 1 — NAVIGATION
+
+Position: fixed, top: 0, full width, z-index: 100
+Height: 72px
+Background: starts transparent. On scroll, animates to rgba(7,7,8,0.85) with backdrop-filter: blur(16px). Use Framer Motion useScroll + useTransform for this — not a scroll event listener.
+Border bottom: on scroll, animate to 1px solid #1b1b22. Transparent at top.
+
+Layout: flex, space-between, align center. Max-width 1120px, centered, horizontal padding 40px.
+
+Left — Logo:
+- "F" mark: 32x32px div, border-radius 9px, background: linear-gradient(135deg, #4F8EFF, #8b6dff), box-shadow: 0 0 20px rgba(79,142,255,0.4). "F" character inside, Sora 800, white, 16px.
+- "FlowAI" wordmark: Sora 700, 16px, color #f4f5f7, letter-spacing -0.2px. Sits 10px right of the mark.
+
+Center — Nav links:
+- 4 links: "Product", "Features", "Pricing", "Docs"
+- Font: Sora 500, 14px, color #9b9ca8
+- Hover: color transitions to #f4f5f7 over 0.15s
+- Active link: color #f4f5f7
+- Gap between links: 36px
+
+Right — CTA button:
+- Text: "Get Early Access"
+- Height: 40px, padding: 0 20px
+- Background: linear-gradient(135deg, #4F8EFF, #6b7fff)
+- Border-radius: 10px
+- Font: Sora 600, 14px, white
+- Box-shadow: 0 0 20px rgba(79,142,255,0.35)
+- Hover: scale(1.03), box-shadow intensifies to rgba(79,142,255,0.55)
+- Framer Motion whileHover and whileTap
+
+Mobile (below 768px):
+- Hide center nav links
+- Keep logo and CTA button
+- Add hamburger icon (3 bars, 18x12px, Sora weight lines)
+- Hamburger opens a full-width dropdown panel: background #0c0c0f, border-bottom #1b1b22, links stacked vertically, 48px height each, spring animation open/close
+
+---
+
+SECTION 2 — HERO
+
+Height: 100vh, min-height: 700px
+Background: #070708 with two radial gradient glows:
+- radial-gradient(1100px 600px at 78% -10%, rgba(79,142,255,0.13), transparent 60%)
+- radial-gradient(900px 500px at 0% 8%, rgba(139,109,255,0.08), transparent 55%)
+Both glows are position:fixed behind the content via a pseudo-element.
+
+Layout: flex column, justify-content: center, padding-top: 72px (nav height). Content max-width 1120px centered.
+
+Kicker badge (above headline):
+- Inline flex, gap 8px, font: JetBrains Mono 12px, letter-spacing 1px, uppercase, color #4F8EFF
+- Border: 1px solid rgba(79,142,255,0.28), border-radius 999px, padding 6px 12px
+- Background: rgba(79,142,255,0.06)
+- A 6px circle dot before the text, color #4F8EFF, box-shadow 0 0 10px #4F8EFF
+- Text: "AI-Powered Workflow · Now in Beta"
+- Framer Motion: fades in from opacity 0, y: 20 to y: 0, duration 0.6s, delay 0.1s
+
+Main headline:
+- Two lines: "Work Smarter." on line one, "Ship Faster." on line two
+- Font: Sora 800, 64px, letter-spacing -1.2px, line-height 1.05, color #f4f5f7
+- Each WORD is a separate motion.span — staggered entrance: y: 40 to 0, opacity 0 to 1, spring stiffness 80, damping 20, stagger 0.08s between words
+- The words "Smarter" and "Faster" use background-clip text with gradient: linear-gradient(120deg, #fff 10%, #4F8EFF 60%, #8b6dff)
+
+Subheadline:
+- "FlowAI maps your entire workflow, eliminates the manual work, and executes tasks autonomously — so your team focuses on what actually matters."
+- Font: Sora 400, 18px, color #9b9ca8, max-width 560px, line-height 1.65
+- Framer Motion: fades up after headline, delay 0.6s, y: 20 to 0, duration 0.7s
+
+CTA row (flex, gap 14px, margin-top 40px):
+Primary button:
+- Text: "Start Building Free"
+- Height 52px, padding 0 28px, border-radius 12px
+- Background: linear-gradient(135deg, #4F8EFF, #6b7fff)
+- Font: Sora 600, 15px, white
+- Box-shadow: 0 0 28px rgba(79,142,255,0.4)
+- Continuous subtle pulse: Framer Motion animate scale [1, 1.03, 1], repeat Infinity, duration 2.5s, ease spring
+- whileHover: scale 1.05, box-shadow intensifies
+- whileTap: scale 0.97
+
+Secondary button:
+- Text: "Watch the Demo"
+- Height 52px, padding 0 28px, border-radius 12px
+- Background: transparent
+- Border: 1px solid #23232b
+- Font: Sora 500, 15px, color #9b9ca8
+- Hover: border-color #4F8EFF, color #f4f5f7, transition 0.2s
+
+Social proof line (below CTA row, margin-top 24px):
+- Text: "Trusted by 2,400+ developers and teams"
+- Font: JetBrains Mono 12px, color #6a6b76, letter-spacing 0.3px
+- 3 small avatar circles (32x32px, border-radius 50%, background gradient, border 2px solid #070708) clustered left of the text
+- Fades in last, delay 0.9s
+
+---
+
+SECTION 3 — SOCIAL PROOF BAR
+
+Background: #0c0c0f
+Border top and bottom: 1px solid #1b1b22
+Padding: 32px 0
+Layout: flex, justify-content center, gap 64px, flex-wrap wrap
+
+Content: "Loved by teams at" label (JetBrains Mono 11px, #6a6b76, letter-spacing 0.8px, uppercase) followed by 5 company name text logos
+Company names: "Notion", "Vercel", "Linear", "Raycast", "Supabase"
+Font: Sora 600, 16px, color #6a6b76
+Hover: color #9b9ca8, transition 0.2s
+
+Entire row fades in with whileInView, opacity 0 to 1, duration 0.8s, once
+
+---
+
+SECTION 4 — FEATURES
+
+Background: #070708
+Padding: 96px 0
+
+Section header (centered, margin-bottom 64px):
+- Kicker: "Features" — JetBrains Mono 12px, uppercase, letter-spacing 1px, color #4F8EFF, border pill same as hero kicker
+- Headline: "Everything your workflow needs." — Sora 800, 46px, letter-spacing -1px, color #f4f5f7
+- Subheadline: "FlowAI handles the execution layer so your team can focus on decisions that matter." — Sora 400, 18px, color #9b9ca8, max-width 480px, centered
+
+Bento grid layout (NOT a uniform 3-column grid):
+Grid: CSS grid, grid-template-columns: repeat(12, 1fr), gap: 20px
+Card specs below. Each card: background #111114, border 1px solid #1b1b22, border-radius 16px, padding 28px.
+On hover: translateY -4px, box-shadow 0 20px 60px -20px rgba(79,142,255,0.3), border-color rgba(79,142,255,0.35). Framer Motion whileHover, spring stiffness 300 damping 20.
+
+Card 1 — "Intent Mapping" (col-span 7):
+- Icon: 40x40px, background rgba(79,142,255,0.1), border-radius 10px, border 1px solid rgba(79,142,255,0.2). SVG target/aim icon, stroke #4F8EFF.
+- Title: Sora 700, 20px, #f4f5f7
+- Description: "Understands what you're trying to build from natural language and maps it to executable steps automatically."
+- Font: Sora 400, 14px, #9b9ca8, line-height 1.65
+- Subtle background pattern: repeating grid dots, opacity 0.03
+
+Card 2 — "Noise Filtering" (col-span 5):
+- Same card style
+- Icon: filter/funnel SVG, stroke #8b6dff
+- Icon bg: rgba(139,109,255,0.1), border rgba(139,109,255,0.2)
+- Title: "Noise Filtering"
+- Description: "Strips low-value tasks from your queue. Only high-signal work reaches your team."
+
+Card 3 — "Task Prediction" (col-span 5):
+- Icon: lightning bolt SVG, stroke #4F8EFF
+- Title: "Task Prediction"
+- Description: "Anticipates your next action before you context-switch. Queues it silently."
+
+Card 4 — "Loop Feedback" (col-span 7):
+- Icon: refresh/cycle SVG, stroke #4ce0a8
+- Icon bg: rgba(76,224,168,0.1), border rgba(76,224,168,0.2)
+- Title: "Loop Feedback"
+- Description: "Closed-loop refinement. FlowAI measures output quality and adjusts execution strategy in real time."
+
+All cards stagger in with whileInView: y 30 to 0, opacity 0 to 1, stagger 0.12s, spring stiffness 80 damping 20, once.
+
+---
+
+SECTION 5 — HOW IT WORKS
+
+Background: #0c0c0f
+Padding: 96px 0
+Border top: 1px solid #1b1b22
+
+Section header (centered, margin-bottom 72px):
+- Kicker: "Process"
+- Headline: "Three steps. Zero friction."
+- Subheadline: "From intent to execution in seconds. No configuration. No manual setup."
+
+3-step flow (flex row on desktop, column on mobile, gap 0):
+Each step: flex 1, position relative, padding 40px
+
+Step connector line between steps:
+- A horizontal SVG line connecting step centers
+- Framer Motion pathLength animation: 0 to 1 when whileInView, duration 1.2s, ease "easeInOut"
+- Stroke: linear-gradient from #4F8EFF to #8b6dff, strokeWidth 1px, opacity 0.4
+
+Step content:
+- Step number: JetBrains Mono 600, 12px, letter-spacing 1px, uppercase, color #4F8EFF, margin-bottom 16px
+- Title: Sora 700, 22px, color #f4f5f7, margin-bottom 12px
+- Description: Sora 400, 14px, color #9b9ca8, line-height 1.65
+
+Step 1: "01 — Describe" / "Tell FlowAI what you want to build in plain language. No commands, no config files."
+Step 2: "02 — Map" / "FlowAI breaks your intent into a structured execution plan with dependencies resolved automatically."
+Step 3: "03 — Execute" / "Tasks run autonomously. You review the output, not the process."
+
+Each step animates in sequentially: whileInView, y 30 to 0, opacity 0 to 1, stagger 0.2s, once.
+
+---
+
+SECTION 6 — PRICING
+
+Background: #070708
+Padding: 96px 0
+
+Section header (centered, margin-bottom 64px):
+- Kicker: "Pricing"
+- Headline: "Start free. Scale when ready."
+- Subheadline: "No credit card required. Cancel anytime."
+
+3 pricing cards (flex row, gap 20px, centered, max-width 1000px):
+
+Free card (flex: 1):
+- Background: #111114
+- Border: 1px solid #1b1b22
+- Border-radius: 20px
+- Padding: 36px
+- Plan name: JetBrains Mono 12px, uppercase, letter-spacing 1px, color #6a6b76
+- Price: Sora 800, 48px, color #f4f5f7. "$0" with "/mo" in Sora 400, 18px, color #6a6b76
+- Feature list: 4 items, Sora 400, 14px, color #9b9ca8, each with a checkmark icon in #4ce0a8
+- Features: "5 active workflows", "100 task executions/mo", "Basic integrations", "Community support"
+- CTA: ghost button, border 1px solid #23232b, full width, height 48px, color #9b9ca8, border-radius 10px
+- Hover: border-color #4F8EFF
+
+Pro card (flex: 1.1 — slightly larger):
+- Background: linear-gradient(180deg, #111827, #0f1420)
+- Border: animated glowing border — use a CSS keyframe that rotates a conic-gradient border using @property and border-image, or a wrapper div with the glow effect. Border-radius: 20px.
+- Animated glow: box-shadow animates between 0 0 30px rgba(79,142,255,0.3) and 0 0 50px rgba(79,142,255,0.5), duration 2s, alternate, infinite
+- "Most Popular" badge: absolute top-right, JetBrains Mono 11px, background linear-gradient(135deg,#4F8EFF,#8b6dff), color white, border-radius 999px, padding 4px 12px
+- Plan name: same style but color #4F8EFF
+- Price: "$29" with "/mo"
+- Features: "Unlimited workflows", "10,000 task executions/mo", "All integrations", "Priority support", "Analytics dashboard"
+- CTA: filled button, background linear-gradient(135deg,#4F8EFF,#6b7fff), white text, full width, height 48px, border-radius 10px, box-shadow 0 0 24px rgba(79,142,255,0.4)
+- Framer Motion entrance: scale 0.95 to 1, opacity 0 to 1, spring
+
+Enterprise card (flex: 1):
+- Same as Free card style
+- Price: "Custom"
+- Features: "Unlimited everything", "Dedicated infrastructure", "SLA guarantee", "White-glove onboarding"
+- CTA: "Talk to Sales"
+
+All three cards stagger in with whileInView, y 30 to 0, stagger 0.15s, once.
+
+---
+
+SECTION 7 — FINAL CTA
+
+Background: #0c0c0f
+Border top: 1px solid #1b1b22
+Padding: 96px 0
+
+Layout: centered, max-width 680px
+
+Kicker: "Get Started"
+Headline: "Stop managing work. Start shipping it." — Sora 800, 46px, letter-spacing -1px, centered, color #f4f5f7. "shipping" uses the gradient text treatment.
+Subheadline: "Join 2,400+ developers using FlowAI to automate the work that slows them down." — Sora 400, 17px, color #9b9ca8, centered
+
+CTA button (same as hero primary, margin-top 40px):
+- Text: "Start Building Free — It's Free"
+- Continuous pulse animation
+- Centered
+
+Fine print below: "No credit card required · Cancel anytime · SOC 2 compliant"
+JetBrains Mono 11px, color #6a6b76, letter-spacing 0.5px, centered, margin-top 16px
+
+Entire section fades up as a unit: whileInView, y 30 to 0, opacity 0 to 1, duration 0.8s, once.
+
+---
+
+FOOTER
+
+Background: #070708
+Border top: 1px solid #1b1b22
+Padding: 60px 0 40px
+
+Layout: max-width 1120px centered, grid 2 rows
+
+Top row (flex, space-between, margin-bottom 48px):
+Left: Logo (same as nav — F mark + FlowAI wordmark)
+Below logo: "The AI layer your workflow has been missing." — Sora 400, 14px, color #6a6b76, max-width 240px, margin-top 16px
+
+Right: 3 columns of links, gap 64px between columns
+Column 1 — "Product": Features, Pricing, Changelog, Roadmap
+Column 2 — "Company": About, Blog, Careers, Press
+Column 3 — "Legal": Privacy, Terms, Security, Cookies
+Column header: JetBrains Mono 11px, uppercase, letter-spacing 1px, color #6a6b76, margin-bottom 16px
+Links: Sora 400, 14px, color #9b9ca8, hover color #f4f5f7, transition 0.15s, line-height 2.2
+
+All footer links stagger in with whileInView: y 20 to 0, opacity 0 to 1, stagger 0.06s per link, once.
+
+Bottom row (flex, space-between, border-top 1px solid #1b1b22, padding-top 28px):
+Left: "(c) 2026 FlowAI Inc. All rights reserved." — JetBrains Mono 12px, color #6a6b76
+Right: Social links — Twitter/X, GitHub, LinkedIn — icon buttons, 32x32px, color #6a6b76, hover color #f4f5f7
+
+---
+
+ANIMATION RULES (enforced by Motion.dev skill — read the skill before writing any animation):
+- Spring physics on everything: no linear, no ease-in-out, no cubic-bezier unless Motion.dev skill specifies it
+- GPU-accelerated properties only: transform, opacity, filter — never animate width, height, margin, padding, top, left
+- Every whileInView animation uses once: true
+- Every animated element has a @media (prefers-reduced-motion: reduce) fallback that disables motion
+- Framer Motion import: check installed version in package.json before importing — use correct path
+
+---
+
+CSS ARCHITECTURE (mandatory):
+src/
+  styles/
+    tokens.css        ← all CSS variables, imported globally in main.jsx
+  components/
+    Nav/
+      Nav.jsx
+      Nav.css
+    Hero/
+      Hero.jsx
+      Hero.css
+    SocialProof/
+      SocialProof.jsx
+      SocialProof.css
+    Features/
+      Features.jsx
+      Features.css
+    HowItWorks/
+      HowItWorks.jsx
+      HowItWorks.css
+    Pricing/
+      Pricing.jsx
+      Pricing.css
+    CTA/
+      CTA.jsx
+      CTA.css
+    Footer/
+      Footer.jsx
+      Footer.css
+
+---
+
+QUALITY BAR:
+When the build is complete, evaluate it against this standard:
+- Does the hero feel editorial and directional, or generic and centered?
+- Does the bento grid feel intentional and asymmetric, or like a 3-column template?
+- Does the typography feel premium, or did Inter/system-ui slip through?
+- Do the animations feel physical and weighted, or linear and robotic?
+- Does the Pro pricing card visually dominate, or does it look like the other two?
+
+If any answer is "generic" or "no" — apply Impeccable again and rebuild that section. Do not ship the first pass as the final result.</pre>
+  </div>
+
+  <div class="note">
+    <div class="ic">!</div>
+    <p><b>Skills must be installed before running this prompt.</b> Claude Code reads the <code>.claude/skills/</code> folder at session start. If the skills are not installed, the quality constraints in this prompt have no enforcement layer.</p>
+  </div>
+
+</div>
+
+<script>
+  const COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const DONE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  const btn = document.getElementById('copyBtn');
+  const prompt = document.getElementById('promptText');
+
+  btn.addEventListener('click', () => {
+    const text = prompt.innerText;
+    const finish = () => {
+      btn.classList.add('done');
+      btn.innerHTML = DONE_SVG + ' Copied!';
+      setTimeout(() => {
+        btn.classList.remove('done');
+        btn.innerHTML = COPY_SVG + ' Copy Prompt';
+      }, 2000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(finish).catch(() => fallback(text, finish));
+    } else {
+      fallback(text, finish);
+    }
+  });
+
+  function fallback(text, cb) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(ta);
+    cb();
+  }
+</script>
+</body>
+</html>
